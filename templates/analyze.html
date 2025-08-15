@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Analysis Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <style>
+      .fixed-side {
+        position: sticky;
+        top: 1rem;
+      }
+      img.plot {
+        max-width: 100%;
+        height: auto;
+        border-radius: 0.75rem;
+        box-shadow: 0 0.5rem 1rem rgba(0,0,0,.08);
+      }
+      .output-card {
+        min-height: 220px;
+      }
+      .code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container-fluid py-4">
+      <div class="row g-3">
+        <div class="col-12 col-lg-4">
+          <div class="card shadow-sm rounded-4 fixed-side">
+            <div class="card-body">
+              <h3 class="h5 mb-3">Controls</h3>
+              <form method="post">
+                <input type="hidden" name="file_name" value="{{ file_name }}">
+                <div class="mb-3">
+                  <label class="form-label">Column for Average</label>
+                  <select class="form-select" name="avg_num_col">
+                    {% for c in numeric_cols %}
+                      <option value="{{ c }}" {% if selected_num_for_avg==c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Bar Chart: Categorical</label>
+                  <select class="form-select" name="bar_cat_col">
+                    {% for c in categorical_cols %}
+                      <option value="{{ c }}" {% if bar_cat==c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Bar Chart: Numeric</label>
+                  <select class="form-select" name="bar_num_col">
+                    {% for c in numeric_cols %}
+                      <option value="{{ c }}" {% if bar_num==c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Scatter: X</label>
+                  <select class="form-select" name="scatter_x_col">
+                    {% for c in numeric_cols %}
+                      <option value="{{ c }}" {% if scatter_x==c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Scatter: Y</label>
+                  <select class="form-select" name="scatter_y_col">
+                    {% for c in numeric_cols %}
+                      <option value="{{ c }}" {% if scatter_y==c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <button class="btn btn-primary w-100" type="submit">Update Analysis</button>
+                <a class="btn btn-outline-secondary w-100 mt-2" href="{{ url_for('index') }}">Upload another file</a>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-8">
+          <div class="card shadow-sm rounded-4 mb-3 output-card">
+            <div class="card-body">
+              <h3 class="h6">File</h3>
+              <div class="small text-muted">{{ file_name }}</div>
+              {% if insights and insights|length > 0 %}
+                <hr>
+                <ul class="mb-0">
+                  {% for item in insights %}
+                    <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="card shadow-sm rounded-4 mb-3 output-card">
+            <div class="card-body">
+              <h3 class="h6">Preview (first 10 rows)</h3>
+              <div class="table-responsive small">
+                **{{ preview_html|safe }}**
+              </div>
+            </div>
+          </div>
+
+          <div class="card shadow-sm rounded-4 mb-3 output-card">
+            <div class="card-body">
+              <h3 class="h6">Describe (summary stats)</h3>
+              <div class="table-responsive small">
+                **{{ describe_html|safe }}**
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-12">
+              <div class="card shadow-sm rounded-4">
+                <div class="card-body">
+                  <h3 class="h6 mb-2">Correlation Heatmap (numeric columns)</h3>
+                  {% if heat_img %}
+                    <img class="plot" src="{{ url_for('static', filename=heat_img) }}" alt="Heatmap">
+                  {% else %}
+                    <div class="text-muted small">Not enough numeric columns to build a heatmap.</div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="card shadow-sm rounded-4">
+                <div class="card-body">
+                  <h3 class="h6 mb-2">Bar Chart</h3>
+                  {% if bar_img %}
+                    <img class="plot" src="{{ url_for('static', filename=bar_img) }}" alt="Bar Chart">
+                  {% else %}
+                    <div class="text-muted small">Select a categorical and numeric column to see a bar chart.</div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="card shadow-sm rounded-4">
+                <div class="card-body">
+                  <h3 class="h6 mb-2">Scatter Plot</h3>
+                  {% if scatter_img %}
+                    <img class="plot" src="{{ url_for('static', filename=scatter_img) }}" alt="Scatter Plot">
+                  {% else %}
+                    <div class="text-muted small">Select two numeric columns to see a scatter plot.</div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
